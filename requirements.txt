@@ -2,4 +2,3 @@ ccxt
 pandas
 requests
 flask
-yfinance
