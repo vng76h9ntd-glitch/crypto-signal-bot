@@ -12,9 +12,8 @@ CHAT_ID = os.environ.get("CHAT_ID", "891639178")
 TG_BASE = "https://api." + "telegram.org/bot"
 RENDER_URL = os.environ.get("RENDER_EXTERNAL_URL", "")
 
-# Настройки депозита и безопасного риска
 DEPOSIT_USD = 50.0
-RISK_PERCENT = 4.0  # $2.00 риска на одну сделку
+RISK_PERCENT = 4.0
 
 CRYPTO_SYMBOLS = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "BNB/USDT"]
 FOREX_SYMBOLS = {
@@ -103,14 +102,13 @@ def fetch_crypto_df(symbol, timeframe, limit=250):
     return calculate_indicators(df)
 
 def fetch_forex_df(yf_ticker, timeframe):
-    # Для 4h берем 60 дней по 1h и склеиваем в 4h свечи; для 1d берем 1 год
     if timeframe == "15m":
         raw = yf.download(yf_ticker, period="5d", interval="15m", progress=False)
     elif timeframe == "1h":
         raw = yf.download(yf_ticker, period="30d", interval="1h", progress=False)
     elif timeframe == "4h":
         raw = yf.download(yf_ticker, period="60d", interval="1h", progress=False)
-    else:  # 1d
+    else:
         raw = yf.download(yf_ticker, period="1y", interval="1d", progress=False)
 
     if raw.empty:
@@ -134,7 +132,6 @@ def calc_position_advice(symbol, price, sl, is_forex=False):
     if stop_dist == 0:
         return ""
     if is_forex:
-        # Оценка для микролота 0.01 (1000 единиц базовой валюты)
         if "JPY" in symbol:
             loss_per_micro = (stop_dist / price) * 1000
         else:
@@ -143,7 +140,7 @@ def calc_position_advice(symbol, price, sl, is_forex=False):
         return f"💼 Объем под ${int(DEPOSIT_USD)}: <b>{rec_lots} лота</b> (риск ~${risk_usd})"
     else:
         pos_size_usd = round((risk_usd / (stop_dist / price)), 1)
-        pos_size_usd = min(pos_size_usd, DEPOSIT_USD * 5)  # не выше 5x плеча
+        pos_size_usd = min(pos_size_usd, DEPOSIT_USD * 5)
         return f"💼 Позиция под ${int(DEPOSIT_USD)}: <b>~${pos_size_usd}</b> (риск ~${risk_usd})"
 
 def build_snapshot(tf_fast, tf_slow, title):
@@ -261,3 +258,6 @@ def listen_commands():
                 if text in ["/start", "/status", "ℹ️ Статус"]:
                     session_end_time = max(session_end_time, time.time() + 1800)
                     mins_left = max(0, int((session_end_time - time.time()) / 60))
+                    send_telegram(
+                        f"✅ <b>ALFA SIGNAL 2.0 на связи!</b>\n"
+                        f"Крипта: <b>{exchange.name}</b> | Валюты: <b>Forex</b>\n"
