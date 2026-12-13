@@ -22,7 +22,7 @@ def get_exchange():
     candidates = [
         ("Kraken", ccxt.kraken({"enableRateLimit": True})),
         ("KuCoin", ccxt.kucoin({"enableRateLimit": True})),
-        ("Gate.io", ccxt.gateio({"enableRateLimit": True})),
+        ("Gate.io", ccxt.gate({"enableRateLimit": True})),
         ("OKX", ccxt.okx({"enableRateLimit": True})),
     ]
     for name, ex in candidates:
