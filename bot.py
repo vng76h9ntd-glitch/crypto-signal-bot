@@ -4,7 +4,6 @@ import threading
 import ccxt
 import pandas as pd
 import requests
-import yfinance as yf
 from flask import Flask
 
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
@@ -22,23 +21,14 @@ SWING_TF = ["4h", "1d"]
 SESSION_DURATION = 2 * 60 * 60
 session_end_time = time.time() + SESSION_DURATION
 
-def get_exchange():
-    for ex in [ccxt.kraken({"enableRateLimit": True}), ccxt.kucoin({"enableRateLimit": True})]:
-        try:
-            if ex.fetch_ohlcv("BTC/USDT", timeframe="15m", limit=5):
-                return ex
-        except Exception:
-            pass
-    return ccxt.kraken({"enableRateLimit": True})
-
-exchange = get_exchange()
+exchange = ccxt.kraken({"enableRateLimit": True})
 sent_signals = set()
 app = Flask(__name__)
 
 @app.route("/")
 def health_check():
     mins = max(0, int((session_end_time - time.time()) / 60))
-    return f"<h2>ALFA SIGNAL 2.0</h2><p>{exchange.name} | Left: {mins} min</p>", 200
+    return f"<h2>ALFA SIGNAL 2.0</h2><p>Kraken + Forex | Left: {mins} min</p>", 200
 
 def get_keyboard():
     return {
@@ -57,8 +47,8 @@ def send_telegram(text, chat_id=CHAT_ID, with_menu=False):
         payload["reply_markup"] = get_keyboard()
     try:
         requests.post(f"{TG_BASE}{TELEGRAM_TOKEN}/sendMessage", json=payload, timeout=10)
-    except Exception as e:
-        print(f"TG Error: {e}")
+    except Exception:
+        pass
 
 def add_indicators(df):
     df["EMA_50"] = df["close"].ewm(span=50, adjust=False).mean()
@@ -71,23 +61,20 @@ def add_indicators(df):
     df["ATR"] = tr.ewm(alpha=1 / 14, adjust=False).mean()
     return df
 
-def get_crypto(symbol, tf, limit=250):
+def get_crypto(symbol, tf, limit=220):
     bars = exchange.fetch_ohlcv(symbol, timeframe=tf, limit=limit)
     return add_indicators(pd.DataFrame(bars, columns=["timestamp", "open", "high", "low", "close", "volume"]))
 
 def get_forex(ticker, tf):
-    cfg = {"15m": ("5d", "15m"), "1h": ("30d", "1h"), "4h": ("60d", "1h"), "1d": ("1y", "1d")}
-    period, interval = cfg.get(tf, ("1y", "1d"))
-    raw = yf.download(ticker, period=period, interval=interval, progress=False)
-    if raw.empty:
-        raise ValueError("Empty")
-    if isinstance(raw.columns, pd.MultiIndex):
-        raw.columns = raw.columns.get_level_values(0)
-    df = raw.rename(columns={"Open": "open", "High": "high", "Low": "low", "Close": "close"})[["open", "high", "low", "close"]].dropna()
+    cfg = {"15m": ("5d", "15m"), "1h": ("1mo", "1h"), "4h": ("3mo", "1h"), "1d": ("1y", "1d")}
+    rng, iv = cfg.get(tf, ("1y", "1d"))
+    url = f"https://yahoo.com{ticker}?range={rng}&interval={iv}"
+    res = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10).json()["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    df = pd.DataFrame({"timestamp": res["timestamp"], "open": q["open"], "high": q["high"], "low": q["low"], "close": q["close"]}).dropna()
     if tf == "4h":
-        df = df.resample("4h").agg({"open": "first", "high": "max", "low": "min", "close": "last"}).dropna()
-    df = df.reset_index()
-    df["timestamp"] = df.iloc[:, 0].astype(str)
+        df["dt"] = pd.to_datetime(df["timestamp"], unit="s")
+        df = df.set_index("dt").resample("4h").agg({"timestamp": "first", "open": "first", "high": "max", "low": "min", "close": "last"}).dropna().reset_index(drop=True)
     return add_indicators(df)
 
 def calc_risk(symbol, price, sl, is_forex):
@@ -158,9 +145,6 @@ def listen():
     global session_end_time
     offset = 0
     while True:
-        if not TELEGRAM_TOKEN:
-            time.sleep(10)
-            continue
         try:
             resp = requests.get(f"{TG_BASE}{TELEGRAM_TOKEN}/getUpdates", params={"offset": offset, "timeout": 20}, timeout=25).json()
             for upd in resp.get("result", []):
@@ -172,7 +156,7 @@ def listen():
                 if txt in ["/start", "/status", "ℹ️ Статус"]:
                     session_end_time = max(session_end_time, time.time() + 1800)
                     mins = max(0, int((session_end_time - time.time()) / 60))
-                    send_telegram(f"✅ <b>ALFA SIGNAL 2.0 активен!</b>\nБиржа: <b>{exchange.name}</b> + Forex\nДепозит: <b>{int(DEPOSIT_USD)} USD</b> | До сна: <b>{mins} мин.</b>", cid, True)
+                    send_telegram(f"✅ <b>ALFA SIGNAL 2.0 активен!</b>\nKraken + Forex | Депозит: <b>{int(DEPOSIT_USD)} USD</b>\nДо сна сервера: <b>{mins} мин.</b>", cid, True)
                 elif txt in ["/scan", "⚡ Скан дня (15m / 1h)"]:
                     send_telegram("⏳ Сканирую 15m и 1h...", cid)
                     send_telegram(make_snapshot("15m", "1h", "Срез внутри дня (15m / 1h)"), cid, True)
@@ -181,7 +165,7 @@ def listen():
                     for s in CRYPTO_SYMBOLS:
                         for t in SWING_TF:
                             try:
-                                check_signal(s, t, get_crypto(s, t, 250), False)
+                                check_signal(s, t, get_crypto(s, t, 220), False)
                             except Exception:
                                 pass
                     for n, tk in FOREX_SYMBOLS.items():
@@ -194,8 +178,7 @@ def listen():
                 elif txt == "⏳ Продлить сессию (+2ч)":
                     session_end_time = time.time() + SESSION_DURATION
                     send_telegram("🔋 <b>Сессия продлена на 2 часа!</b>", cid, True)
-        except Exception as e:
-            print(f"Poll err: {e}")
+        except Exception:
             time.sleep(5)
 
 def loop():
@@ -204,7 +187,7 @@ def loop():
         for s in CRYPTO_SYMBOLS:
             for t in INTRADAY_TF:
                 try:
-                    check_signal(s, t, get_crypto(s, t, 250), False)
+                    check_signal(s, t, get_crypto(s, t, 220), False)
                 except Exception:
                     pass
                 time.sleep(0.5)
@@ -219,3 +202,6 @@ def loop():
 
 if __name__ == "__main__":
     threading.Thread(target=keep_alive, daemon=True).start()
+    threading.Thread(target=listen, daemon=True).start()
+    threading.Thread(target=loop, daemon=True).start()
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
