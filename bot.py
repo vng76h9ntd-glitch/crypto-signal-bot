@@ -68,7 +68,7 @@ def get_crypto(symbol, tf, limit=220):
 def get_forex(ticker, tf):
     cfg = {"15m": ("5d", "15m"), "1h": ("1mo", "1h"), "4h": ("3mo", "1h"), "1d": ("1y", "1d")}
     rng, iv = cfg.get(tf, ("1y", "1d"))
-        host = ".".join(["https://query1", "finance", "yahoo", "com"])
+    host = ".".join(["https://query1", "finance", "yahoo", "com"])
     url = f"{host}/v8/finance/chart/{ticker}?range={rng}&interval={iv}"
 
     res = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10).json()["chart"]["result"][0]
