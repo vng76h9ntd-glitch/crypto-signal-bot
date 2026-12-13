@@ -3,7 +3,6 @@ import time
 import threading
 import ccxt
 import pandas as pd
-import pandas_ta as ta
 import requests
 from flask import Flask
 
@@ -44,6 +43,26 @@ def send_telegram(text, chat_id=CHAT_ID):
     except Exception as e:
         print(f"Ошибка отправки в Telegram: {e}")
 
+def calculate_indicators(df):
+    # EMA 50 и EMA 200
+    df["EMA_50"] = df["close"].ewm(span=50, adjust=False).mean()
+    df["EMA_200"] = df["close"].ewm(span=200, adjust=False).mean()
+
+    # RSI 14
+    delta = df["close"].diff()
+    gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
+    rs = gain / loss
+    df["RSI"] = 100 - (100 / (1 + rs))
+
+    # ATR 14
+    high_low = df["high"] - df["low"]
+    high_close = (df["high"] - df["close"].shift()).abs()
+    low_close = (df["low"] - df["close"].shift()).abs()
+    tr = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1)
+    df["ATR"] = tr.ewm(alpha=1/14, adjust=False).mean()
+    return df
+
 def listen_commands():
     offset = 0
     while True:
@@ -78,11 +97,7 @@ def analyze_market():
                 try:
                     bars = exchange.fetch_ohlcv(symbol, timeframe=tf, limit=250)
                     df = pd.DataFrame(bars, columns=["timestamp", "open", "high", "low", "close", "volume"])
-
-                    df["RSI"] = ta.rsi(df["close"], length=14)
-                    df["EMA_50"] = ta.ema(df["close"], length=50)
-                    df["EMA_200"] = ta.ema(df["close"], length=200)
-                    df["ATR"] = ta.atr(df["high"], df["low"], df["close"], length=14)
+                    df = calculate_indicators(df)
 
                     last_closed = df.iloc[-2]
                     candle_time = last_closed["timestamp"]
