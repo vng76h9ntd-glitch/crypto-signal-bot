@@ -14,17 +14,26 @@ RENDER_URL = os.environ.get("RENDER_EXTERNAL_URL", "")
 SYMBOLS = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "BNB/USDT"]
 TIMEFRAMES = ["15m", "1h"]
 
-# Время окончания активной торговой сессии (по умолчанию 2 часа с момента запуска)
 SESSION_DURATION = 2 * 60 * 60
 session_end_time = time.time() + SESSION_DURATION
 
 def get_exchange():
-    try:
-        ex = ccxt.binance({"enableRateLimit": True})
-        ex.fetch_ticker("BTC/USDT")
-        return ex
-    except Exception:
-        return ccxt.bybit({"enableRateLimit": True})
+    # Перебираем биржи, которые гарантированно отдают свечи с серверов США (Render Oregon)
+    candidates = [
+        ("Kraken", ccxt.kraken({"enableRateLimit": True})),
+        ("KuCoin", ccxt.kucoin({"enableRateLimit": True})),
+        ("Gate.io", ccxt.gateio({"enableRateLimit": True})),
+        ("OKX", ccxt.okx({"enableRateLimit": True})),
+    ]
+    for name, ex in candidates:
+        try:
+            bars = ex.fetch_ohlcv("BTC/USDT", timeframe="15m", limit=5)
+            if bars and len(bars) > 0:
+                print(f"Успешно подключено к {name}")
+                return ex
+        except Exception as e:
+            print(f"{name} недоступен: {e}")
+    return ccxt.kraken({"enableRateLimit": True})
 
 exchange = get_exchange()
 sent_signals = set()
@@ -79,46 +88,40 @@ def calculate_indicators(df):
     df["ATR"] = tr.ewm(alpha=1 / 14, adjust=False).mean()
     return df
 
+def fetch_df(symbol, timeframe, limit=250):
+    bars = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
+    df = pd.DataFrame(bars, columns=["timestamp", "open", "high", "low", "close", "volume"])
+    return calculate_indicators(df)
+
 def get_market_snapshot():
-    lines = ["📊 <b>Текущий срез рынка (15m / 1h):</b>\n"]
+    lines = [f"📊 <b>Текущий срез рынка ({exchange.name}):</b>\n"]
     for symbol in SYMBOLS:
         try:
-            bars_15 = exchange.fetch_ohlcv(symbol, timeframe="15m", limit=210)
-            df_15 = calculate_indicators(
-                pd.DataFrame(bars_15, columns=["t", "o", "h", "l", "c", "v"]).rename(
-                    columns={"o": "open", "h": "high", "l": "low", "c": "close"}
-                )
-            )
+            df_15 = fetch_df(symbol, "15m", limit=210)
             last_15 = df_15.iloc[-1]
             price = last_15["close"]
             rsi_15 = round(last_15["RSI"], 1)
             trend = "📈 Рост" if price > last_15["EMA_200"] else "📉 Падение"
 
-            bars_1h = exchange.fetch_ohlcv(symbol, timeframe="1h", limit=100)
-            df_1h = calculate_indicators(
-                pd.DataFrame(bars_1h, columns=["t", "o", "h", "l", "c", "v"]).rename(
-                    columns={"o": "open", "h": "high", "l": "low", "c": "close"}
-                )
-            )
+            df_1h = fetch_df(symbol, "1h", limit=100)
             rsi_1h = round(df_1h.iloc[-1]["RSI"], 1)
 
             lines.append(
                 f"• <b>{symbol}</b>: <code>{price}</code> | {trend}\n"
                 f"  RSI 15m: <b>{rsi_15}</b> | RSI 1h: <b>{rsi_1h}</b>"
             )
-        except Exception:
-            lines.append(f"• <b>{symbol}</b>: ошибка загрузки")
+        except Exception as e:
+            lines.append(f"• <b>{symbol}</b>: нет пары на {exchange.name}")
+            print(f"Ошибка скана {symbol}: {e}")
         time.sleep(0.3)
     return "\n".join(lines)
 
 def keep_session_alive():
-    # Пингует сам себя каждые 10 минут, пока не истечет время сессии
     while True:
         time.sleep(600)
         if time.time() < session_end_time and RENDER_URL:
             try:
                 requests.get(RENDER_URL, timeout=10)
-                print("Сессия активна, сервер поддержан.")
             except Exception as e:
                 print(f"Ошибка self-ping: {e}")
 
@@ -168,18 +171,16 @@ def listen_commands():
 
 def analyze_market():
     send_telegram(
-        "🚀 <b>Торговая сессия запущена (на 2 часа)!</b>\n"
-        "Бот сканирует рынок (15m / 1h). После окончания сессии сервер сам уснет для экономии часов.",
+        f"🚀 <b>Торговая сессия запущена (на 2 часа)!</b>\n"
+        f"Биржа данных: <b>{exchange.name}</b>\n"
+        f"Бот сканирует рынок (15m / 1h).",
         with_menu=True,
     )
     while True:
         for symbol in SYMBOLS:
             for tf in TIMEFRAMES:
                 try:
-                    bars = exchange.fetch_ohlcv(symbol, timeframe=tf, limit=250)
-                    df = pd.DataFrame(bars, columns=["timestamp", "open", "high", "low", "close", "volume"])
-                    df = calculate_indicators(df)
-
+                    df = fetch_df(symbol, tf, limit=250)
                     last_closed = df.iloc[-2]
                     candle_time = last_closed["timestamp"]
                     signal_key = f"{symbol}_{tf}_{candle_time}"
