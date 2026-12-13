@@ -4,6 +4,7 @@ import threading
 import ccxt
 import pandas as pd
 import requests
+import yfinance as yf
 from flask import Flask
 
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
@@ -11,28 +12,36 @@ CHAT_ID = os.environ.get("CHAT_ID", "891639178")
 TG_BASE = "https://api." + "telegram.org/bot"
 RENDER_URL = os.environ.get("RENDER_EXTERNAL_URL", "")
 
-SYMBOLS = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "BNB/USDT"]
-TIMEFRAMES = ["15m", "1h"]
+# Настройки депозита и безопасного риска
+DEPOSIT_USD = 50.0
+RISK_PERCENT = 4.0  # $2.00 риска на одну сделку
+
+CRYPTO_SYMBOLS = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "BNB/USDT"]
+FOREX_SYMBOLS = {
+    "EUR/USD": "EURUSD=X",
+    "GBP/USD": "GBPUSD=X",
+    "USD/JPY": "JPY=X",
+}
+
+INTRADAY_TF = ["15m", "1h"]
+SWING_TF = ["4h", "1d"]
 
 SESSION_DURATION = 2 * 60 * 60
 session_end_time = time.time() + SESSION_DURATION
 
 def get_exchange():
-    # Перебираем биржи, которые гарантированно отдают свечи с серверов США (Render Oregon)
     candidates = [
         ("Kraken", ccxt.kraken({"enableRateLimit": True})),
         ("KuCoin", ccxt.kucoin({"enableRateLimit": True})),
         ("Gate.io", ccxt.gate({"enableRateLimit": True})),
-        ("OKX", ccxt.okx({"enableRateLimit": True})),
     ]
     for name, ex in candidates:
         try:
             bars = ex.fetch_ohlcv("BTC/USDT", timeframe="15m", limit=5)
             if bars and len(bars) > 0:
-                print(f"Успешно подключено к {name}")
                 return ex
-        except Exception as e:
-            print(f"{name} недоступен: {e}")
+        except Exception:
+            pass
     return ccxt.kraken({"enableRateLimit": True})
 
 exchange = get_exchange()
@@ -44,8 +53,8 @@ app = Flask(__name__)
 def health_check():
     mins_left = max(0, int((session_end_time - time.time()) / 60))
     return (
-        f"<h2>Trading Bot Active</h2>"
-        f"<p>Exchange: {exchange.name}</p>"
+        f"<h2>ALFA SIGNAL 2.0 Active</h2>"
+        f"<p>Crypto: {exchange.name} | Forex: Yahoo Finance</p>"
         f"<p>Session time left: {mins_left} min</p>",
         200,
     )
@@ -53,7 +62,7 @@ def health_check():
 def get_keyboard():
     return {
         "keyboard": [
-            [{"text": "📊 Скан рынка сейчас"}],
+            [{"text": "⚡ Скан дня (15m / 1h)"}, {"text": "📅 Суточный скан (4h / 1d)"}],
             [{"text": "⏳ Продлить сессию (+2ч)"}, {"text": "ℹ️ Статус"}],
         ],
         "resize_keyboard": True,
@@ -88,33 +97,138 @@ def calculate_indicators(df):
     df["ATR"] = tr.ewm(alpha=1 / 14, adjust=False).mean()
     return df
 
-def fetch_df(symbol, timeframe, limit=250):
+def fetch_crypto_df(symbol, timeframe, limit=250):
     bars = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
     df = pd.DataFrame(bars, columns=["timestamp", "open", "high", "low", "close", "volume"])
     return calculate_indicators(df)
 
-def get_market_snapshot():
-    lines = [f"📊 <b>Текущий срез рынка ({exchange.name}):</b>\n"]
-    for symbol in SYMBOLS:
+def fetch_forex_df(yf_ticker, timeframe):
+    # Для 4h берем 60 дней по 1h и склеиваем в 4h свечи; для 1d берем 1 год
+    if timeframe == "15m":
+        raw = yf.download(yf_ticker, period="5d", interval="15m", progress=False)
+    elif timeframe == "1h":
+        raw = yf.download(yf_ticker, period="30d", interval="1h", progress=False)
+    elif timeframe == "4h":
+        raw = yf.download(yf_ticker, period="60d", interval="1h", progress=False)
+    else:  # 1d
+        raw = yf.download(yf_ticker, period="1y", interval="1d", progress=False)
+
+    if raw.empty:
+        raise ValueError("Пустые данные Yahoo Finance")
+
+    if isinstance(raw.columns, pd.MultiIndex):
+        raw.columns = raw.columns.get_level_values(0)
+
+    df = raw.rename(columns={"Open": "open", "High": "high", "Low": "low", "Close": "close"})[["open", "high", "low", "close"]].dropna()
+
+    if timeframe == "4h":
+        df = df.resample("4h").agg({"open": "first", "high": "max", "low": "min", "close": "last"}).dropna()
+
+    df = df.reset_index()
+    df["timestamp"] = df.iloc[:, 0].astype(str)
+    return calculate_indicators(df)
+
+def calc_position_advice(symbol, price, sl, is_forex=False):
+    risk_usd = round(DEPOSIT_USD * (RISK_PERCENT / 100.0), 2)
+    stop_dist = abs(price - sl)
+    if stop_dist == 0:
+        return ""
+    if is_forex:
+        # Оценка для микролота 0.01 (1000 единиц базовой валюты)
+        if "JPY" in symbol:
+            loss_per_micro = (stop_dist / price) * 1000
+        else:
+            loss_per_micro = stop_dist * 1000
+        rec_lots = max(0.01, round((risk_usd / loss_per_micro) * 0.01, 2))
+        return f"💼 Объем под ${int(DEPOSIT_USD)}: <b>{rec_lots} лота</b> (риск ~${risk_usd})"
+    else:
+        pos_size_usd = round((risk_usd / (stop_dist / price)), 1)
+        pos_size_usd = min(pos_size_usd, DEPOSIT_USD * 5)  # не выше 5x плеча
+        return f"💼 Позиция под ${int(DEPOSIT_USD)}: <b>~${pos_size_usd}</b> (риск ~${risk_usd})"
+
+def build_snapshot(tf_fast, tf_slow, title):
+    lines = [f"📊 <b>{title}</b>\n", "<b>🪙 Криптовалюты:</b>"]
+    for symbol in CRYPTO_SYMBOLS:
         try:
-            df_15 = fetch_df(symbol, "15m", limit=210)
-            last_15 = df_15.iloc[-1]
-            price = last_15["close"]
-            rsi_15 = round(last_15["RSI"], 1)
-            trend = "📈 Рост" if price > last_15["EMA_200"] else "📉 Падение"
+            df1 = fetch_crypto_df(symbol, tf_fast, limit=210)
+            last1 = df1.iloc[-1]
+            price = last1["close"]
+            rsi1 = round(last1["RSI"], 1)
+            trend = "📈" if price > last1["EMA_200"] else "📉"
 
-            df_1h = fetch_df(symbol, "1h", limit=100)
-            rsi_1h = round(df_1h.iloc[-1]["RSI"], 1)
+            df2 = fetch_crypto_df(symbol, tf_slow, limit=210)
+            rsi2 = round(df2.iloc[-1]["RSI"], 1)
+            lines.append(f"• <b>{symbol}</b>: <code>{price}</code> {trend} | RSI {tf_fast}: <b>{rsi1}</b> | {tf_slow}: <b>{rsi2}</b>")
+        except Exception:
+            lines.append(f"• <b>{symbol}</b>: ошибка загрузки")
+        time.sleep(0.2)
 
-            lines.append(
-                f"• <b>{symbol}</b>: <code>{price}</code> | {trend}\n"
-                f"  RSI 15m: <b>{rsi_15}</b> | RSI 1h: <b>{rsi_1h}</b>"
-            )
-        except Exception as e:
-            lines.append(f"• <b>{symbol}</b>: нет пары на {exchange.name}")
-            print(f"Ошибка скана {symbol}: {e}")
-        time.sleep(0.3)
+    lines.append("\n<b>💱 Валюты (Forex):</b>")
+    for name, ticker in FOREX_SYMBOLS.items():
+        try:
+            df1 = fetch_forex_df(ticker, tf_fast)
+            last1 = df1.iloc[-1]
+            price = round(float(last1["close"]), 5 if "JPY" not in name else 3)
+            rsi1 = round(float(last1["RSI"]), 1)
+            trend = "📈" if last1["close"] > last1["EMA_200"] else "📉"
+
+            df2 = fetch_forex_df(ticker, tf_slow)
+            rsi2 = round(float(df2.iloc[-1]["RSI"]), 1)
+            lines.append(f"• <b>{name}</b>: <code>{price}</code> {trend} | RSI {tf_fast}: <b>{rsi1}</b> | {tf_slow}: <b>{rsi2}</b>")
+        except Exception:
+            lines.append(f"• <b>{name}</b>: рынок закрыт или нет данных")
     return "\n".join(lines)
+
+def check_signal_on_df(symbol, tf, df, is_forex=False):
+    if len(df) < 50:
+        return
+    last_closed = df.iloc[-2]
+    candle_time = last_closed["timestamp"]
+    signal_key = f"{symbol}_{tf}_{candle_time}"
+    if signal_key in sent_signals:
+        return
+
+    price = float(last_closed["close"])
+    rsi = float(last_closed["RSI"])
+    ema50 = float(last_closed["EMA_50"])
+    ema200 = float(last_closed["EMA_200"])
+    atr = float(last_closed["ATR"])
+
+    decimals = 5 if (is_forex and "JPY" not in symbol) else (3 if "JPY" in symbol else 4)
+    tf_labels = {"15m": "⚡ Быстрый (15m)", "1h": "🌊 Часовой (1h)", "4h": "⏳ Среднесрок (4h)", "1d": "📅 Суточный (1d)"}
+    mode_name = tf_labels.get(tf, tf)
+
+    if price > ema200 and ema50 > ema200 and rsi < 33:
+        sl = round(price - (atr * 1.5), decimals)
+        tp = round(price + (atr * 2.5), decimals)
+        advice = calc_position_advice(symbol, price, sl, is_forex)
+        msg = (
+            f"🟢 <b>СИГНАЛ НА РОСТ (LONG)</b>\n"
+            f"Актив: <b>{symbol}</b> | {mode_name}\n"
+            f"Цена входа: <code>{round(price, decimals)}</code>\n"
+            f"RSI: {round(rsi, 1)} (откат в восходящем тренде)\n"
+            f"🛑 Стоп-лосс: <code>{sl}</code>\n"
+            f"🎯 Тейк-профит: <code>{tp}</code>\n"
+            f"{advice}"
+        )
+        send_telegram(msg, with_menu=True)
+        sent_signals.add(signal_key)
+
+    elif price < ema200 and ema50 < ema200 and rsi > 67:
+        sl = round(price + (atr * 1.5), decimals)
+        tp = round(price - (atr * 2.5), decimals)
+        advice = calc_position_advice(symbol, price, sl, is_forex)
+        msg = (
+            f"🔴 <b>СИГНАЛ НА ПАДЕНИЕ (SHORT)</b>\n"
+            f"Актив: <b>{symbol}</b> | {mode_name}\n"
+            f"Цена входа: <code>{round(price, decimals)}</code>\n"
+            f"RSI: {round(rsi, 1)} (отскок в нисходящем тренде)\n"
+            f"🛑 Стоп-лосс: <code>{sl}</code>\n"
+            f"🎯 Тейк-профит: <code>{tp}</code>\n"
+            f"{advice}"
+        )
+        send_telegram(msg, with_menu=True)
+        sent_signals.add(signal_key)
 
 def keep_session_alive():
     while True:
@@ -122,8 +236,8 @@ def keep_session_alive():
         if time.time() < session_end_time and RENDER_URL:
             try:
                 requests.get(RENDER_URL, timeout=10)
-            except Exception as e:
-                print(f"Ошибка self-ping: {e}")
+            except Exception:
+                pass
 
 def listen_commands():
     global session_end_time
@@ -147,92 +261,3 @@ def listen_commands():
                 if text in ["/start", "/status", "ℹ️ Статус"]:
                     session_end_time = max(session_end_time, time.time() + 1800)
                     mins_left = max(0, int((session_end_time - time.time()) / 60))
-                    send_telegram(
-                        f"✅ <b>Трейдинг-бот на связи!</b>\n"
-                        f"Биржа: <b>{exchange.name}</b>\n"
-                        f"До авто-сна сервера: <b>{mins_left} мин.</b>",
-                        chat_id=sender_id,
-                        with_menu=True,
-                    )
-                elif text in ["/scan", "📊 Скан рынка сейчас"]:
-                    send_telegram("⏳ Сканирую графики...", chat_id=sender_id)
-                    snapshot = get_market_snapshot()
-                    send_telegram(snapshot, chat_id=sender_id, with_menu=True)
-                elif text == "⏳ Продлить сессию (+2ч)":
-                    session_end_time = time.time() + SESSION_DURATION
-                    send_telegram(
-                        "🔋 <b>Сессия продлена на 2 часа!</b>\nБот продолжит присылать сигналы.",
-                        chat_id=sender_id,
-                        with_menu=True,
-                    )
-        except Exception as e:
-            print(f"Ошибка polling: {e}")
-            time.sleep(5)
-
-def analyze_market():
-    send_telegram(
-        f"🚀 <b>Торговая сессия запущена (на 2 часа)!</b>\n"
-        f"Биржа данных: <b>{exchange.name}</b>\n"
-        f"Бот сканирует рынок (15m / 1h).",
-        with_menu=True,
-    )
-    while True:
-        for symbol in SYMBOLS:
-            for tf in TIMEFRAMES:
-                try:
-                    df = fetch_df(symbol, tf, limit=250)
-                    last_closed = df.iloc[-2]
-                    candle_time = last_closed["timestamp"]
-                    signal_key = f"{symbol}_{tf}_{candle_time}"
-
-                    if signal_key in sent_signals:
-                        continue
-
-                    price = last_closed["close"]
-                    rsi = last_closed["RSI"]
-                    ema50 = last_closed["EMA_50"]
-                    ema200 = last_closed["EMA_200"]
-                    atr = last_closed["ATR"]
-
-                    mode_name = "⚡ Быстрый (15m)" if tf == "15m" else "🌊 Спокойный (1h)"
-
-                    if price > ema200 and ema50 > ema200 and rsi < 32:
-                        sl = round(price - (atr * 1.5), 4)
-                        tp = round(price + (atr * 2.5), 4)
-                        msg = (
-                            f"🟢 <b>СИГНАЛ НА РОСТ (LONG)</b>\n"
-                            f"Актив: <b>{symbol}</b> | {mode_name}\n"
-                            f"Цена входа: <code>{price}</code>\n"
-                            f"RSI: {round(rsi, 1)} (откат в восходящем тренде)\n"
-                            f"🛑 Стоп-лосс: <code>{sl}</code>\n"
-                            f"🎯 Тейк-профит: <code>{tp}</code>"
-                        )
-                        send_telegram(msg, with_menu=True)
-                        sent_signals.add(signal_key)
-
-                    elif price < ema200 and ema50 < ema200 and rsi > 68:
-                        sl = round(price + (atr * 1.5), 4)
-                        tp = round(price - (atr * 2.5), 4)
-                        msg = (
-                            f"🔴 <b>СИГНАЛ НА ПАДЕНИЕ (SHORT)</b>\n"
-                            f"Актив: <b>{symbol}</b> | {mode_name}\n"
-                            f"Цена входа: <code>{price}</code>\n"
-                            f"RSI: {round(rsi, 1)} (отскок в нисходящем тренде)\n"
-                            f"🛑 Стоп-лосс: <code>{sl}</code>\n"
-                            f"🎯 Тейк-профит: <code>{tp}</code>"
-                        )
-                        send_telegram(msg, with_menu=True)
-                        sent_signals.add(signal_key)
-
-                except Exception as e:
-                    print(f"Ошибка анализа {symbol} {tf}: {e}")
-                time.sleep(1)
-
-        time.sleep(60)
-
-if __name__ == "__main__":
-    threading.Thread(target=keep_session_alive, daemon=True).start()
-    threading.Thread(target=listen_commands, daemon=True).start()
-    threading.Thread(target=analyze_market, daemon=True).start()
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
