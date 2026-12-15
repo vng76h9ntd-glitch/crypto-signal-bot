@@ -1,16 +1,6 @@
 {
-  "balance": 36.26,
+  "balance": 34.26,
   "active": [
-    {
-      "sym": "BTC/USDT",
-      "side": "SHORT",
-      "entry": 45622.1,
-      "sl": 45936.8285,
-      "tp": 45097.5525,
-      "risk": 2.0,
-      "atype": "crypto",
-      "tf": "15m"
-    },
     {
       "sym": "BTC/USDT",
       "side": "SHORT",
@@ -191,6 +181,17 @@
       "atype": "crypto",
       "tf": "15m",
       "pnl": 2.26
+    },
+    {
+      "sym": "BTC/USDT",
+      "side": "SHORT",
+      "entry": 45622.1,
+      "sl": 45936.8285,
+      "tp": 45097.5525,
+      "risk": 2.0,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": -2.0
     }
   ]
 }
