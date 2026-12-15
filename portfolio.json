@@ -70,6 +70,16 @@
       "risk": 2.0,
       "atype": "crypto",
       "tf": "15m"
+    },
+    {
+      "sym": "ETH/USDT",
+      "side": "SHORT",
+      "entry": 1394.77,
+      "sl": 1402.9199,
+      "tp": 1381.1868,
+      "risk": 2.0,
+      "atype": "crypto",
+      "tf": "15m"
     }
   ],
   "closed": []
