@@ -1,5 +1,5 @@
 {
-  "balance": 34.0,
+  "balance": 36.26,
   "active": [
     {
       "sym": "BTC/USDT",
@@ -47,16 +47,6 @@
       "entry": 0.7579,
       "sl": 0.762,
       "tp": 0.751,
-      "risk": 1.36,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "BNB/USDT",
-      "side": "SHORT",
-      "entry": 436.68,
-      "sl": 438.3772,
-      "tp": 433.8513,
       "risk": 1.36,
       "atype": "crypto",
       "tf": "15m"
@@ -150,6 +140,17 @@
       "atype": "comm",
       "tf": "15m",
       "pnl": -2.0
+    },
+    {
+      "sym": "BNB/USDT",
+      "side": "SHORT",
+      "entry": 436.68,
+      "sl": 438.3772,
+      "tp": 433.8513,
+      "risk": 1.36,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.26
     }
   ]
 }
