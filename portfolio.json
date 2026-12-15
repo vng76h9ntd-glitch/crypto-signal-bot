@@ -60,6 +60,16 @@
       "risk": 2.0,
       "atype": "crypto",
       "tf": "15m"
+    },
+    {
+      "sym": "BTC/USDT",
+      "side": "SHORT",
+      "entry": 45622.1,
+      "sl": 45936.8285,
+      "tp": 45097.5525,
+      "risk": 2.0,
+      "atype": "crypto",
+      "tf": "15m"
     }
   ],
   "closed": []
