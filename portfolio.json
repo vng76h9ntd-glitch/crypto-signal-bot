@@ -1,5 +1,5 @@
 {
-  "balance": 50.0,
+  "balance": 38.0,
   "active": [
     {
       "sym": "XAU/USD (Золото)",
@@ -22,6 +22,18 @@
       "tf": "15m"
     },
     {
+      "sym": "BTC/USDT",
+      "side": "SHORT",
+      "entry": 45622.1,
+      "sl": 45936.8285,
+      "tp": 45097.5525,
+      "risk": 2.0,
+      "atype": "crypto",
+      "tf": "15m"
+    }
+  ],
+  "closed": [
+    {
       "sym": "XRP/USDT",
       "side": "SHORT",
       "entry": 0.7496,
@@ -29,7 +41,8 @@
       "tp": 0.7436,
       "risk": 2.0,
       "atype": "crypto",
-      "tf": "15m"
+      "tf": "15m",
+      "pnl": -2.0
     },
     {
       "sym": "XRP/USDT",
@@ -39,7 +52,8 @@
       "tp": 0.7442,
       "risk": 2.0,
       "atype": "crypto",
-      "tf": "15m"
+      "tf": "15m",
+      "pnl": -2.0
     },
     {
       "sym": "BTC/USDT",
@@ -49,7 +63,8 @@
       "tp": 44996.1642,
       "risk": 2.0,
       "atype": "crypto",
-      "tf": "15m"
+      "tf": "15m",
+      "pnl": -2.0
     },
     {
       "sym": "XRP/USDT",
@@ -59,17 +74,8 @@
       "tp": 0.746,
       "risk": 2.0,
       "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "BTC/USDT",
-      "side": "SHORT",
-      "entry": 45622.1,
-      "sl": 45936.8285,
-      "tp": 45097.5525,
-      "risk": 2.0,
-      "atype": "crypto",
-      "tf": "15m"
+      "tf": "15m",
+      "pnl": -2.0
     },
     {
       "sym": "ETH/USDT",
@@ -79,7 +85,8 @@
       "tp": 1381.1868,
       "risk": 2.0,
       "atype": "crypto",
-      "tf": "15m"
+      "tf": "15m",
+      "pnl": -2.0
     },
     {
       "sym": "XRP/USDT",
@@ -89,8 +96,8 @@
       "tp": 0.7463,
       "risk": 2.0,
       "atype": "crypto",
-      "tf": "15m"
+      "tf": "15m",
+      "pnl": -2.0
     }
-  ],
-  "closed": []
+  ]
 }
