@@ -1,0 +1,16 @@
+{
+  "balance": 50.0,
+  "active": [
+    {
+      "sym": "XAU/USD (Золото)",
+      "side": "SHORT",
+      "entry": 3714.0,
+      "sl": 3727.48,
+      "tp": 3691.54,
+      "risk": 2.0,
+      "atype": "comm",
+      "tf": "15m"
+    }
+  ],
+  "closed": []
+}
