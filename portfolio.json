@@ -30,6 +30,26 @@
       "risk": 2.0,
       "atype": "crypto",
       "tf": "15m"
+    },
+    {
+      "sym": "XRP/USDT",
+      "side": "SHORT",
+      "entry": 0.7499,
+      "sl": 0.7532,
+      "tp": 0.7442,
+      "risk": 2.0,
+      "atype": "crypto",
+      "tf": "15m"
+    },
+    {
+      "sym": "BTC/USDT",
+      "side": "SHORT",
+      "entry": 45531.6,
+      "sl": 45852.8615,
+      "tp": 44996.1642,
+      "risk": 2.0,
+      "atype": "crypto",
+      "tf": "15m"
     }
   ],
   "closed": []
