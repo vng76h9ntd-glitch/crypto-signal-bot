@@ -30,6 +30,16 @@
       "risk": 1.36,
       "atype": "crypto",
       "tf": "15m"
+    },
+    {
+      "sym": "SOL/USDT",
+      "side": "SHORT",
+      "entry": 56.39,
+      "sl": 56.7431,
+      "tp": 55.8015,
+      "risk": 1.36,
+      "atype": "crypto",
+      "tf": "15m"
     }
   ],
   "closed": [
