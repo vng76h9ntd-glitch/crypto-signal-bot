@@ -1,16 +1,6 @@
 {
-  "balance": 46.58,
+  "balance": 44.46,
   "active": [
-    {
-      "sym": "WTI (Нефть)",
-      "side": "SHORT",
-      "entry": 78.18,
-      "sl": 78.86,
-      "tp": 77.05,
-      "risk": 2.12,
-      "atype": "comm",
-      "tf": "1h"
-    },
     {
       "sym": "WTI (Нефть)",
       "side": "SHORT",
@@ -269,6 +259,17 @@
       "entry": 78.13,
       "sl": 78.8,
       "tp": 77.01,
+      "risk": 2.12,
+      "atype": "comm",
+      "tf": "1h",
+      "pnl": -2.12
+    },
+    {
+      "sym": "WTI (Нефть)",
+      "side": "SHORT",
+      "entry": 78.18,
+      "sl": 78.86,
+      "tp": 77.05,
       "risk": 2.12,
       "atype": "comm",
       "tf": "1h",
