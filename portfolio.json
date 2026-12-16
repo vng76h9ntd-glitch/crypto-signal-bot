@@ -1,6 +1,17 @@
 {
   "balance": 52.94,
-  "active": [],
+  "active": [
+    {
+      "sym": "WTI (Нефть)",
+      "side": "SHORT",
+      "entry": 78.18,
+      "sl": 78.86,
+      "tp": 77.05,
+      "risk": 2.12,
+      "atype": "comm",
+      "tf": "1h"
+    }
+  ],
   "closed": [
     {
       "sym": "XRP/USDT",
