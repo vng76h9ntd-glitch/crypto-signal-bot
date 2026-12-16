@@ -1,87 +1,6 @@
 {
-  "balance": 34.26,
-  "active": [
-    {
-      "sym": "BTC/USDT",
-      "side": "SHORT",
-      "entry": 45845.9,
-      "sl": 46205.1336,
-      "tp": 45247.1773,
-      "risk": 1.36,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "ETH/USDT",
-      "side": "SHORT",
-      "entry": 1402.5,
-      "sl": 1411.9803,
-      "tp": 1386.6995,
-      "risk": 1.36,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "SOL/USDT",
-      "side": "SHORT",
-      "entry": 56.39,
-      "sl": 56.7431,
-      "tp": 55.8015,
-      "risk": 1.36,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "XRP/USDT",
-      "side": "SHORT",
-      "entry": 0.7579,
-      "sl": 0.762,
-      "tp": 0.751,
-      "risk": 1.36,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "BTC/USDT",
-      "side": "SHORT",
-      "entry": 45851.2,
-      "sl": 46199.0241,
-      "tp": 45271.4932,
-      "risk": 1.45,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "ETH/USDT",
-      "side": "SHORT",
-      "entry": 1402.9,
-      "sl": 1412.1092,
-      "tp": 1387.5514,
-      "risk": 1.45,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "SOL/USDT",
-      "side": "SHORT",
-      "entry": 56.36,
-      "sl": 56.7029,
-      "tp": 55.7886,
-      "risk": 1.45,
-      "atype": "crypto",
-      "tf": "15m"
-    },
-    {
-      "sym": "XRP/USDT",
-      "side": "SHORT",
-      "entry": 0.7571,
-      "sl": 0.761,
-      "tp": 0.7505,
-      "risk": 1.45,
-      "atype": "crypto",
-      "tf": "15m"
-    }
-  ],
+  "balance": 52.94,
+  "active": [],
   "closed": [
     {
       "sym": "XRP/USDT",
@@ -192,6 +111,94 @@
       "atype": "crypto",
       "tf": "15m",
       "pnl": -2.0
+    },
+    {
+      "sym": "BTC/USDT",
+      "side": "SHORT",
+      "entry": 45845.9,
+      "sl": 46205.1336,
+      "tp": 45247.1773,
+      "risk": 1.36,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.26
+    },
+    {
+      "sym": "ETH/USDT",
+      "side": "SHORT",
+      "entry": 1402.5,
+      "sl": 1411.9803,
+      "tp": 1386.6995,
+      "risk": 1.36,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.26
+    },
+    {
+      "sym": "SOL/USDT",
+      "side": "SHORT",
+      "entry": 56.39,
+      "sl": 56.7431,
+      "tp": 55.8015,
+      "risk": 1.36,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.26
+    },
+    {
+      "sym": "XRP/USDT",
+      "side": "SHORT",
+      "entry": 0.7579,
+      "sl": 0.762,
+      "tp": 0.751,
+      "risk": 1.36,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.26
+    },
+    {
+      "sym": "BTC/USDT",
+      "side": "SHORT",
+      "entry": 45851.2,
+      "sl": 46199.0241,
+      "tp": 45271.4932,
+      "risk": 1.45,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.41
+    },
+    {
+      "sym": "ETH/USDT",
+      "side": "SHORT",
+      "entry": 1402.9,
+      "sl": 1412.1092,
+      "tp": 1387.5514,
+      "risk": 1.45,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.41
+    },
+    {
+      "sym": "SOL/USDT",
+      "side": "SHORT",
+      "entry": 56.36,
+      "sl": 56.7029,
+      "tp": 55.7886,
+      "risk": 1.45,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.41
+    },
+    {
+      "sym": "XRP/USDT",
+      "side": "SHORT",
+      "entry": 0.7571,
+      "sl": 0.761,
+      "tp": 0.7505,
+      "risk": 1.45,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": 2.41
     }
   ]
 }
