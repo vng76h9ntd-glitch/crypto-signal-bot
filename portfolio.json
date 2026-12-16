@@ -10,6 +10,16 @@
       "risk": 2.12,
       "atype": "comm",
       "tf": "1h"
+    },
+    {
+      "sym": "WTI (Нефть)",
+      "side": "SHORT",
+      "entry": 77.88,
+      "sl": 78.56,
+      "tp": 76.75,
+      "risk": 2.12,
+      "atype": "comm",
+      "tf": "1h"
     }
   ],
   "closed": [
