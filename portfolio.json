@@ -80,6 +80,16 @@
       "risk": 1.78,
       "atype": "crypto",
       "tf": "15m"
+    },
+    {
+      "sym": "WTI (Нефть)",
+      "side": "SHORT",
+      "entry": 78.83,
+      "sl": 79.42,
+      "tp": 77.84,
+      "risk": 1.78,
+      "atype": "comm",
+      "tf": "1h"
     }
   ],
   "closed": [
