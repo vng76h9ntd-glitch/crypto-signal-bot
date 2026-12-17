@@ -40,6 +40,16 @@
       "risk": 1.78,
       "atype": "crypto",
       "tf": "15m"
+    },
+    {
+      "sym": "XAU/USD (Золото)",
+      "side": "SHORT",
+      "entry": 3690.6,
+      "sl": 3702.99,
+      "tp": 3669.94,
+      "risk": 1.78,
+      "atype": "comm",
+      "tf": "15m"
     }
   ],
   "closed": [
