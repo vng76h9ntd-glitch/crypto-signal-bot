@@ -90,6 +90,16 @@
       "risk": 1.78,
       "atype": "comm",
       "tf": "1h"
+    },
+    {
+      "sym": "BNB/USDT",
+      "side": "SHORT",
+      "entry": 430.45,
+      "sl": 431.5446,
+      "tp": 428.6257,
+      "risk": 1.78,
+      "atype": "crypto",
+      "tf": "15m"
     }
   ],
   "closed": [
