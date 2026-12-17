@@ -1,5 +1,5 @@
 {
-  "balance": 39.12,
+  "balance": 35.39,
   "active": [
     {
       "sym": "WTI (Нефть)",
@@ -10,16 +10,6 @@
       "risk": 1.95,
       "atype": "comm",
       "tf": "1h"
-    },
-    {
-      "sym": "BNB/USDT",
-      "side": "SHORT",
-      "entry": 430.18,
-      "sl": 431.5604,
-      "tp": 427.8794,
-      "risk": 1.95,
-      "atype": "crypto",
-      "tf": "15m"
     },
     {
       "sym": "WTI (Нефть)",
@@ -60,16 +50,6 @@
       "risk": 1.78,
       "atype": "comm",
       "tf": "1h"
-    },
-    {
-      "sym": "BNB/USDT",
-      "side": "SHORT",
-      "entry": 430.45,
-      "sl": 431.5446,
-      "tp": 428.6257,
-      "risk": 1.78,
-      "atype": "crypto",
-      "tf": "15m"
     }
   ],
   "closed": [
@@ -343,6 +323,28 @@
       "entry": 429.95,
       "sl": 431.0515,
       "tp": 428.1142,
+      "risk": 1.78,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": -1.78
+    },
+    {
+      "sym": "BNB/USDT",
+      "side": "SHORT",
+      "entry": 430.18,
+      "sl": 431.5604,
+      "tp": 427.8794,
+      "risk": 1.95,
+      "atype": "crypto",
+      "tf": "15m",
+      "pnl": -1.95
+    },
+    {
+      "sym": "BNB/USDT",
+      "side": "SHORT",
+      "entry": 430.45,
+      "sl": 431.5446,
+      "tp": 428.6257,
       "risk": 1.78,
       "atype": "crypto",
       "tf": "15m",
